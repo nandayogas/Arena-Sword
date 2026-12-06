@@ -2,18 +2,126 @@
 <html lang="id">
 <head>
   <meta charset="UTF-8">
+  <!-- Agar layout pas di layar HP dan tidak bisa di-zoom saat disentuh -->
   <meta name="viewport" content="width=device-width, initial-scale=1, user-scalable=no">
-  <title>Arena-Sword</title>
-  <link rel="stylesheet" href="css/style.css">
+  <title>Arena-Sword v0.1</title>
+  <style>
+    /* Latar halaman dan posisi arena di tengah layar */
+    html, body {
+      margin: 0;
+      height: 100%;
+      background: #120e0b;
+      overflow: hidden;
+      font-family: system-ui, sans-serif;
+    }
+    #wrap {
+      position: fixed;
+      inset: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    /* Kanvas arena: ukurannya diatur oleh JavaScript di bawah */
+    canvas {
+      background: #2b2118;
+      touch-action: none;
+      box-shadow: 0 0 20px #000;
+    }
+    /* Teks informasi di bagian atas layar */
+    #info {
+      position: fixed;
+      top: 8px;
+      left: 0;
+      right: 0;
+      text-align: center;
+      color: #f2d27a;
+      font-size: 13px;
+      pointer-events: none;
+    }
+  </style>
 </head>
 <body>
-  <!-- Wadah tempat Phaser menggambar game -->
-  <div id="game"></div>
+  <div id="wrap">
+    <canvas id="arena"></canvas>
+  </div>
+  <div id="info">Arena-Sword v0.1 · arena dasar · belum ada kartu</div>
 
-  <!-- Phaser 3 dari CDN (tidak perlu install apa pun) -->
-  <script src="https://cdn.jsdelivr.net/npm/phaser@3.60.0/dist/phaser.min.js"></script>
-  <!-- Data kartu harus dimuat sebelum game.js -->
-  <script src="js/cards.js"></script>
-  <script src="js/game.js"></script>
+  <script>
+    // ===== Ukuran logis arena (dipakai untuk menggambar, tidak berubah) =====
+    const LW = 360;   // lebar logis
+    const LH = 640;   // tinggi logis
+
+    const canvas = document.getElementById('arena');
+    const ctx = canvas.getContext('2d');
+
+    // ===== Dua menara utama: satu milik kamu (bawah), satu milik lawan (atas) =====
+    const towers = [
+      { owner: 'kamu',  x: LW / 2, y: 540, hp: 1000, maxHp: 1000 },
+      { owner: 'lawan', x: LW / 2, y: 100, hp: 1000, maxHp: 1000 }
+    ];
+
+    // ===== Menyesuaikan ukuran kanvas agar pas dan tajam di layar =====
+    function resize() {
+      // Skala terbesar yang masih muat di layar, dengan perbandingan tinggi-lebar tetap
+      const scale = Math.min(window.innerWidth / LW, window.innerHeight / LH);
+      const dpr = window.devicePixelRatio || 1;
+
+      // Ukuran tampilan (CSS) di layar
+      canvas.style.width = (LW * scale) + 'px';
+      canvas.style.height = (LH * scale) + 'px';
+
+      // Resolusi kanvas dikali devicePixelRatio supaya tajam di layar HP
+      canvas.width = Math.round(LW * scale * dpr);
+      canvas.height = Math.round(LH * scale * dpr);
+
+      // Gambar memakai koordinat logis (360 x 640), jadi kode gambar tidak perlu berubah
+      ctx.setTransform(canvas.width / LW, 0, 0, canvas.height / LH, 0, 0);
+      draw();
+    }
+
+    // ===== Menggambar seluruh arena =====
+    function draw() {
+      ctx.clearRect(0, 0, LW, LH);
+
+      // Lapangan pasir
+      ctx.fillStyle = '#7a5c3a';
+      ctx.fillRect(0, 0, LW, LH);
+
+      // Garis tengah lapangan
+      ctx.fillStyle = '#5a4226';
+      ctx.fillRect(0, LH / 2 - 2, LW, 4);
+
+      // Menara
+      for (const t of towers) drawTower(t);
+    }
+
+    // ===== Menggambar satu menara lengkap dengan bar darah dan label =====
+    function drawTower(t) {
+      const s = 34;   // ukuran kotak menara
+
+      // Badan menara: biru untuk kamu, merah untuk lawan
+      ctx.fillStyle = t.owner === 'kamu' ? '#3a6fb0' : '#b03a3a';
+      ctx.fillRect(t.x - s / 2, t.y - s / 2, s, s);
+      ctx.strokeStyle = '#f2d27a';
+      ctx.lineWidth = 2;
+      ctx.strokeRect(t.x - s / 2, t.y - s / 2, s, s);
+
+      // Bar darah di atas menara
+      ctx.fillStyle = '#000000';
+      ctx.fillRect(t.x - 24, t.y - s / 2 - 10, 48, 6);
+      ctx.fillStyle = '#6ddc6d';
+      ctx.fillRect(t.x - 24, t.y - s / 2 - 10, 48 * (t.hp / t.maxHp), 6);
+
+      // Label di bawah menara
+      ctx.fillStyle = '#ffffff';
+      ctx.font = '12px sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillText(t.owner === 'kamu' ? 'Menara Kamu' : 'Menara Lawan', t.x, t.y + s / 2 + 14);
+    }
+
+    // Ubah ukuran kanvas setiap layar diputar atau jendela diubah
+    window.addEventListener('resize', resize);
+    resize();
+  </script>
 </body>
 </html>
