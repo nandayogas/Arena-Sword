@@ -131,7 +131,8 @@ function colorsOf(objName){
   }
   return m;
 }
-function paint(root,colors,tint={}){
+function paint(root,colors,tint){
+  tint=tint||{};
   root.traverse(o=>{
     if(!o.isMesh)return;
     const name=(o.material&&o.material.name)||(o.parent&&o.parent.name)||o.name||'';
