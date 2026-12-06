@@ -1,0 +1,547 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>ARENA SWORD - Build 0.2</title>
+<style>
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;overflow:hidden;background:#0b0a09;font-family:system-ui,-apple-system,Segoe UI,sans-serif;color:#eadfc8;user-select:none;-webkit-user-select:none}
+#c{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none}
+#hud{position:fixed;top:0;left:0;right:0;display:flex;justify-content:space-between;align-items:flex-start;gap:12px;padding:12px;padding-top:calc(12px + env(safe-area-inset-top,0px));pointer-events:none}
+.t{font-weight:800;letter-spacing:3px;color:#f2d27a;text-shadow:0 2px 6px #000;font-size:18px}
+.s{font-size:11px;opacity:.75;letter-spacing:1px;text-shadow:0 1px 3px #000}
+.bar{width:200px;height:10px;background:rgba(20,15,12,.7);border:1px solid #6b5636;border-radius:3px;overflow:hidden;margin:6px 0 3px}
+#stam{height:100%;width:100%;background:linear-gradient(90deg,#8c6a2c,#f2d27a)}
+#timer{font-size:26px;font-weight:800;color:#f2d27a;text-align:center;text-shadow:0 2px 6px #000;font-variant-numeric:tabular-nums}
+.mid{text-align:center}
+.r{display:flex;flex-direction:column;align-items:flex-end;gap:6px;pointer-events:auto}
+select{background:rgba(20,15,12,.85);color:#f2d27a;border:1px solid #6b5636;border-radius:4px;padding:5px 8px;font-size:13px}
+#status{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;font-size:16px;color:#f2d27a;background:rgba(0,0,0,.55);z-index:5;text-align:center;padding:20px}
+#joy{position:fixed;left:22px;bottom:calc(22px + env(safe-area-inset-bottom,0px));width:130px;height:130px;border-radius:50%;background:rgba(255,255,255,.07);border:2px solid rgba(242,210,122,.4);touch-action:none;display:none}
+#knob{position:absolute;left:50%;top:50%;width:52px;height:52px;margin:-26px 0 0 -26px;border-radius:50%;background:rgba(201,161,74,.65);box-shadow:0 2px 8px #000;pointer-events:none}
+#sprint{position:fixed;right:22px;bottom:calc(22px + env(safe-area-inset-bottom,0px));width:88px;height:88px;border-radius:50%;background:rgba(40,28,18,.7);border:2px solid #c9a14a;color:#f2d27a;font-weight:700;font-size:12px;letter-spacing:1px;touch-action:none;display:none}
+#sprint.on{background:rgba(201,161,74,.6);color:#111}
+#hint{position:fixed;left:50%;bottom:calc(12px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);font-size:12px;opacity:.7;text-align:center;pointer-events:none;text-shadow:0 1px 3px #000;width:92%}
+#err{position:fixed;inset:0;display:none;align-items:center;justify-content:center;background:#000;color:#f2d27a;font-size:18px;z-index:9;text-align:center;padding:20px}
+#result{position:fixed;inset:0;display:none;align-items:center;justify-content:center;font-size:30px;font-weight:800;color:#f2d27a;background:rgba(0,0,0,.6);z-index:6;letter-spacing:2px;text-align:center;padding:20px}
+.tb{position:fixed;width:88px;height:88px;border-radius:50%;background:rgba(40,28,18,.7);border:2px solid #c9a14a;color:#f2d27a;font-weight:700;font-size:12px;touch-action:none;display:none}
+#atk{right:120px;bottom:calc(22px + env(safe-area-inset-bottom,0px))}
+#blk{right:22px;bottom:calc(120px + env(safe-area-inset-bottom,0px))}
+</style>
+</head>
+<body>
+<canvas id="c"></canvas>
+<div id="hud">
+  <div>
+    <div class="t">ARENA SWORD</div>
+    <div class="s">BUILD 0.2 · Aset asli, rig, senjata</div>
+    <div class="bar"><div id="stam"></div></div>
+    <div class="s">STAMINA</div>
+    <div class="s">HP KAMU</div>
+    <div class="bar"><div id="hpP" style="height:100%;width:100%;background:linear-gradient(90deg,#6a1414,#c83a3a)"></div></div>
+  </div>
+  <div class="mid">
+    <div id="timer">02:30</div>
+    <div class="s">LATIHAN</div>
+    <div class="bar" style="width:160px;margin:6px auto 0"><div id="hpF" style="height:100%;width:100%;background:linear-gradient(90deg,#6a1414,#c83a3a)"></div></div>
+  </div>
+  <div class="r">
+    <select id="q">
+      <option value="low">Kualitas: Low</option>
+      <option value="medium">Kualitas: Medium</option>
+      <option value="high">Kualitas: High</option>
+    </select>
+    <select id="wpn">
+      <option value="long_sword">Pedang Panjang</option>
+      <option value="great_sword">Pedang Besar</option>
+      <option value="battle_axe">Kapak Perang</option>
+      <option value="spear">Tombak</option>
+    </select>
+    <select id="shd">
+      <option value="1">Perisai: Pakai</option>
+      <option value="0">Perisai: Lepas</option>
+    </select>
+    <div class="s" id="fps">-- FPS</div>
+  </div>
+</div>
+<div id="status">Memuat aset...</div>
+<div id="result"></div>
+<button id="atk" class="tb">SERANG</button>
+<button id="blk" class="tb">BLOK</button>
+<div id="joy"><div id="knob"></div></div>
+<button id="sprint">LARI</button>
+<div id="hint">Gerak: WASD / panah · Serang: Space / klik kiri · Blok: F / klik kanan · R: ulang</div>
+<div id="err">WebGL atau Three.js tidak tersedia di browser ini.</div>
+
+<script type="application/json" id="assets-json">{"obj": {"battle_axe.obj": "# ARENA SWORD prototype blockout mesh; Y-up\nv -0.05500 -0.04500 -0.05500\nv 0.05500 -0.04500 -0.05500\nv 0.05500 1.60500 -0.05500\nv -0.05500 1.60500 -0.05500\nv -0.05500 -0.04500 0.05500\nv 0.05500 -0.04500 0.05500\nv 0.05500 1.60500 0.05500\nv -0.05500 1.60500 0.05500\nv -0.08000 1.14000 -0.06500\nv 0.64000 1.14000 -0.06500\nv 0.64000 1.56000 -0.06500\nv -0.08000 1.56000 -0.06500\nv -0.08000 1.14000 0.06500\nv 0.64000 1.14000 0.06500\nv 0.64000 1.56000 0.06500\nv -0.08000 1.56000 0.06500\nv 0.56000 1.11000 -0.07500\nv 0.68000 1.11000 -0.07500\nv 0.68000 1.59000 -0.07500\nv 0.56000 1.59000 -0.07500\nv 0.56000 1.11000 0.07500\nv 0.68000 1.11000 0.07500\nv 0.68000 1.59000 0.07500\nv 0.56000 1.59000 0.07500\ng haft\nusemtl haft\nf 1 2 3 4\nf 5 8 7 6\nf 1 5 6 2\nf 2 6 7 3\nf 3 7 8 4\nf 5 1 4 8\ng axe_head\nusemtl axe_head\nf 9 10 11 12\nf 13 16 15 14\nf 9 13 14 10\nf 10 14 15 11\nf 11 15 16 12\nf 13 9 12 16\ng edge\nusemtl edge\nf 17 18 19 20\nf 21 24 23 22\nf 17 21 22 18\nf 18 22 23 19\nf 19 23 24 20\nf 21 17 20 24\n", "colosseum_arena_blockout.obj": "# ARENA SWORD prototype blockout mesh; Y-up\nv -7.00000 -0.35500 -7.00000\nv 7.00000 -0.35500 -7.00000\nv 7.00000 -0.00500 -7.00000\nv -7.00000 -0.00500 -7.00000\nv -7.00000 -0.35500 7.00000\nv 7.00000 -0.35500 7.00000\nv 7.00000 -0.00500 7.00000\nv -7.00000 -0.00500 7.00000\nv -8.20000 -0.09500 -8.20000\nv 8.20000 -0.09500 -8.20000\nv 8.20000 0.45500 -8.20000\nv -8.20000 0.45500 -8.20000\nv -8.20000 -0.09500 8.20000\nv 8.20000 -0.09500 8.20000\nv 8.20000 0.45500 8.20000\nv -8.20000 0.45500 8.20000\nv 7.17500 0.15000 -0.32500\nv 7.82500 0.15000 -0.32500\nv 7.82500 2.95000 -0.32500\nv 7.17500 2.95000 -0.32500\nv 7.17500 0.15000 0.32500\nv 7.82500 0.15000 0.32500\nv 7.82500 2.95000 0.32500\nv 7.17500 2.95000 0.32500\nv 7.11000 1.37500 -0.02500\nv 7.29000 1.37500 -0.02500\nv 7.29000 2.62500 -0.02500\nv 7.11000 2.62500 -0.02500\nv 7.11000 1.37500 0.02500\nv 7.29000 1.37500 0.02500\nv 7.29000 2.62500 0.02500\nv 7.11000 2.62500 0.02500\nv 6.60410 0.15000 2.54513\nv 7.25410 0.15000 2.54513\nv 7.25410 2.95000 2.54513\nv 6.60410 2.95000 2.54513\nv 6.60410 0.15000 3.19513\nv 7.25410 0.15000 3.19513\nv 7.25410 2.95000 3.19513\nv 6.60410 2.95000 3.19513\nv 6.56193 1.37500 2.73032\nv 6.74193 1.37500 2.73032\nv 6.74193 2.62500 2.73032\nv 6.56193 2.62500 2.73032\nv 6.56193 1.37500 2.78032\nv 6.74193 1.37500 2.78032\nv 6.74193 2.62500 2.78032\nv 6.56193 2.62500 2.78032\nv 4.97830 0.15000 4.97830\nv 5.62830 0.15000 4.97830\nv 5.62830 2.95000 4.97830\nv 4.97830 2.95000 4.97830\nv 4.97830 0.15000 5.62830\nv 5.62830 0.15000 5.62830\nv 5.62830 2.95000 5.62830\nv 4.97830 2.95000 5.62830\nv 5.00117 1.37500 5.06617\nv 5.18117 1.37500 5.06617\nv 5.18117 2.62500 5.06617\nv 5.00117 2.62500 5.06617\nv 5.00117 1.37500 5.11617\nv 5.18117 1.37500 5.11617\nv 5.18117 2.62500 5.11617\nv 5.00117 2.62500 5.11617\nv 2.54513 0.15000 6.60410\nv 3.19513 0.15000 6.60410\nv 3.19513 2.95000 6.60410\nv 2.54513 2.95000 6.60410\nv 2.54513 0.15000 7.25410\nv 3.19513 0.15000 7.25410\nv 3.19513 2.95000 7.25410\nv 2.54513 2.95000 7.25410\nv 2.66532 1.37500 6.62693\nv 2.84532 1.37500 6.62693\nv 2.84532 2.62500 6.62693\nv 2.66532 2.62500 6.62693\nv 2.66532 1.37500 6.67693\nv 2.84532 1.37500 6.67693\nv 2.84532 2.62500 6.67693\nv 2.66532 2.62500 6.67693\nv -0.32500 0.15000 7.17500\nv 0.32500 0.15000 7.17500\nv 0.32500 2.95000 7.17500\nv -0.32500 2.95000 7.17500\nv -0.32500 0.15000 7.82500\nv 0.32500 0.15000 7.82500\nv 0.32500 2.95000 7.82500\nv -0.32500 2.95000 7.82500\nv -0.09000 1.37500 7.17500\nv 0.09000 1.37500 7.17500\nv 0.09000 2.62500 7.17500\nv -0.09000 2.62500 7.17500\nv -0.09000 1.37500 7.22500\nv 0.09000 1.37500 7.22500\nv 0.09000 2.62500 7.22500\nv -0.09000 2.62500 7.22500\nv -3.19513 0.15000 6.60410\nv -2.54513 0.15000 6.60410\nv -2.54513 2.95000 6.60410\nv -3.19513 2.95000 6.60410\nv -3.19513 0.15000 7.25410\nv -2.54513 0.15000 7.25410\nv -2.54513 2.95000 7.25410\nv -3.19513 2.95000 7.25410\nv -2.84532 1.37500 6.62693\nv -2.66532 1.37500 6.62693\nv -2.66532 2.62500 6.62693\nv -2.84532 2.62500 6.62693\nv -2.84532 1.37500 6.67693\nv -2.66532 1.37500 6.67693\nv -2.66532 2.62500 6.67693\nv -2.84532 2.62500 6.67693\nv -5.62830 0.15000 4.97830\nv -4.97830 0.15000 4.97830\nv -4.97830 2.95000 4.97830\nv -5.62830 2.95000 4.97830\nv -5.62830 0.15000 5.62830\nv -4.97830 0.15000 5.62830\nv -4.97830 2.95000 5.62830\nv -5.62830 2.95000 5.62830\nv -5.18117 1.37500 5.06617\nv -5.00117 1.37500 5.06617\nv -5.00117 2.62500 5.06617\nv -5.18117 2.62500 5.06617\nv -5.18117 1.37500 5.11617\nv -5.00117 1.37500 5.11617\nv -5.00117 2.62500 5.11617\nv -5.18117 2.62500 5.11617\nv -7.25410 0.15000 2.54513\nv -6.60410 0.15000 2.54513\nv -6.60410 2.95000 2.54513\nv -7.25410 2.95000 2.54513\nv -7.25410 0.15000 3.19513\nv -6.60410 0.15000 3.19513\nv -6.60410 2.95000 3.19513\nv -7.25410 2.95000 3.19513\nv -6.74193 1.37500 2.73032\nv -6.56193 1.37500 2.73032\nv -6.56193 2.62500 2.73032\nv -6.74193 2.62500 2.73032\nv -6.74193 1.37500 2.78032\nv -6.56193 1.37500 2.78032\nv -6.56193 2.62500 2.78032\nv -6.74193 2.62500 2.78032\nv -7.82500 0.15000 -0.32500\nv -7.17500 0.15000 -0.32500\nv -7.17500 2.95000 -0.32500\nv -7.82500 2.95000 -0.32500\nv -7.82500 0.15000 0.32500\nv -7.17500 0.15000 0.32500\nv -7.17500 2.95000 0.32500\nv -7.82500 2.95000 0.32500\nv -7.29000 1.37500 -0.02500\nv -7.11000 1.37500 -0.02500\nv -7.11000 2.62500 -0.02500\nv -7.29000 2.62500 -0.02500\nv -7.29000 1.37500 0.02500\nv -7.11000 1.37500 0.02500\nv -7.11000 2.62500 0.02500\nv -7.29000 2.62500 0.02500\nv -7.25410 0.15000 -3.19513\nv -6.60410 0.15000 -3.19513\nv -6.60410 2.95000 -3.19513\nv -7.25410 2.95000 -3.19513\nv -7.25410 0.15000 -2.54513\nv -6.60410 0.15000 -2.54513\nv -6.60410 2.95000 -2.54513\nv -7.25410 2.95000 -2.54513\nv -6.74193 1.37500 -2.78032\nv -6.56193 1.37500 -2.78032\nv -6.56193 2.62500 -2.78032\nv -6.74193 2.62500 -2.78032\nv -6.74193 1.37500 -2.73032\nv -6.56193 1.37500 -2.73032\nv -6.56193 2.62500 -2.73032\nv -6.74193 2.62500 -2.73032\nv -5.62830 0.15000 -5.62830\nv -4.97830 0.15000 -5.62830\nv -4.97830 2.95000 -5.62830\nv -5.62830 2.95000 -5.62830\nv -5.62830 0.15000 -4.97830\nv -4.97830 0.15000 -4.97830\nv -4.97830 2.95000 -4.97830\nv -5.62830 2.95000 -4.97830\nv -5.18117 1.37500 -5.11617\nv -5.00117 1.37500 -5.11617\nv -5.00117 2.62500 -5.11617\nv -5.18117 2.62500 -5.11617\nv -5.18117 1.37500 -5.06617\nv -5.00117 1.37500 -5.06617\nv -5.00117 2.62500 -5.06617\nv -5.18117 2.62500 -5.06617\nv -3.19513 0.15000 -7.25410\nv -2.54513 0.15000 -7.25410\nv -2.54513 2.95000 -7.25410\nv -3.19513 2.95000 -7.25410\nv -3.19513 0.15000 -6.60410\nv -2.54513 0.15000 -6.60410\nv -2.54513 2.95000 -6.60410\nv -3.19513 2.95000 -6.60410\nv -2.84532 1.37500 -6.67693\nv -2.66532 1.37500 -6.67693\nv -2.66532 2.62500 -6.67693\nv -2.84532 2.62500 -6.67693\nv -2.84532 1.37500 -6.62693\nv -2.66532 1.37500 -6.62693\nv -2.66532 2.62500 -6.62693\nv -2.84532 2.62500 -6.62693\nv -0.32500 0.15000 -7.82500\nv 0.32500 0.15000 -7.82500\nv 0.32500 2.95000 -7.82500\nv -0.32500 2.95000 -7.82500\nv -0.32500 0.15000 -7.17500\nv 0.32500 0.15000 -7.17500\nv 0.32500 2.95000 -7.17500\nv -0.32500 2.95000 -7.17500\nv -0.09000 1.37500 -7.22500\nv 0.09000 1.37500 -7.22500\nv 0.09000 2.62500 -7.22500\nv -0.09000 2.62500 -7.22500\nv -0.09000 1.37500 -7.17500\nv 0.09000 1.37500 -7.17500\nv 0.09000 2.62500 -7.17500\nv -0.09000 2.62500 -7.17500\nv 2.54513 0.15000 -7.25410\nv 3.19513 0.15000 -7.25410\nv 3.19513 2.95000 -7.25410\nv 2.54513 2.95000 -7.25410\nv 2.54513 0.15000 -6.60410\nv 3.19513 0.15000 -6.60410\nv 3.19513 2.95000 -6.60410\nv 2.54513 2.95000 -6.60410\nv 2.66532 1.37500 -6.67693\nv 2.84532 1.37500 -6.67693\nv 2.84532 2.62500 -6.67693\nv 2.66532 2.62500 -6.67693\nv 2.66532 1.37500 -6.62693\nv 2.84532 1.37500 -6.62693\nv 2.84532 2.62500 -6.62693\nv 2.66532 2.62500 -6.62693\nv 4.97830 0.15000 -5.62830\nv 5.62830 0.15000 -5.62830\nv 5.62830 2.95000 -5.62830\nv 4.97830 2.95000 -5.62830\nv 4.97830 0.15000 -4.97830\nv 5.62830 0.15000 -4.97830\nv 5.62830 2.95000 -4.97830\nv 4.97830 2.95000 -4.97830\nv 5.00117 1.37500 -5.11617\nv 5.18117 1.37500 -5.11617\nv 5.18117 2.62500 -5.11617\nv 5.00117 2.62500 -5.11617\nv 5.00117 1.37500 -5.06617\nv 5.18117 1.37500 -5.06617\nv 5.18117 2.62500 -5.06617\nv 5.00117 2.62500 -5.06617\nv 6.60410 0.15000 -3.19513\nv 7.25410 0.15000 -3.19513\nv 7.25410 2.95000 -3.19513\nv 6.60410 2.95000 -3.19513\nv 6.60410 0.15000 -2.54513\nv 7.25410 0.15000 -2.54513\nv 7.25410 2.95000 -2.54513\nv 6.60410 2.95000 -2.54513\nv 6.56193 1.37500 -2.78032\nv 6.74193 1.37500 -2.78032\nv 6.74193 2.62500 -2.78032\nv 6.56193 2.62500 -2.78032\nv 6.56193 1.37500 -2.73032\nv 6.74193 1.37500 -2.73032\nv 6.74193 2.62500 -2.73032\nv 6.56193 2.62500 -2.73032\nv -8.50000 2.80000 -8.50000\nv 8.50000 2.80000 -8.50000\nv 8.50000 3.20000 -8.50000\nv -8.50000 3.20000 -8.50000\nv -8.50000 2.80000 8.50000\nv 8.50000 2.80000 8.50000\nv 8.50000 3.20000 8.50000\nv -8.50000 3.20000 8.50000\nv -8.85000 3.25000 -8.85000\nv 8.85000 3.25000 -8.85000\nv 8.85000 3.65000 -8.85000\nv -8.85000 3.65000 -8.85000\nv -8.85000 3.25000 8.85000\nv 8.85000 3.25000 8.85000\nv 8.85000 3.65000 8.85000\nv -8.85000 3.65000 8.85000\nv -9.20000 3.70000 -9.20000\nv 9.20000 3.70000 -9.20000\nv 9.20000 4.10000 -9.20000\nv -9.20000 4.10000 -9.20000\nv -9.20000 3.70000 9.20000\nv 9.20000 3.70000 9.20000\nv 9.20000 4.10000 9.20000\nv -9.20000 4.10000 9.20000\ng sand_floor\nusemtl sand_floor\nf 1 2 3 4\nf 5 8 7 6\nf 1 5 6 2\nf 2 6 7 3\nf 3 7 8 4\nf 5 1 4 8\ng outer_ring\nusemtl outer_ring\nf 9 10 11 12\nf 13 16 15 14\nf 9 13 14 10\nf 10 14 15 11\nf 11 15 16 12\nf 13 9 12 16\ng colosseum_pillar_0\nusemtl colosseum_pillar_0\nf 17 18 19 20\nf 21 24 23 22\nf 17 21 22 18\nf 18 22 23 19\nf 19 23 24 20\nf 21 17 20 24\ng banner_0\nusemtl banner_0\nf 25 26 27 28\nf 29 32 31 30\nf 25 29 30 26\nf 26 30 31 27\nf 27 31 32 28\nf 29 25 28 32\ng colosseum_pillar_1\nusemtl colosseum_pillar_1\nf 33 34 35 36\nf 37 40 39 38\nf 33 37 38 34\nf 34 38 39 35\nf 35 39 40 36\nf 37 33 36 40\ng banner_1\nusemtl banner_1\nf 41 42 43 44\nf 45 48 47 46\nf 41 45 46 42\nf 42 46 47 43\nf 43 47 48 44\nf 45 41 44 48\ng colosseum_pillar_2\nusemtl colosseum_pillar_2\nf 49 50 51 52\nf 53 56 55 54\nf 49 53 54 50\nf 50 54 55 51\nf 51 55 56 52\nf 53 49 52 56\ng banner_2\nusemtl banner_2\nf 57 58 59 60\nf 61 64 63 62\nf 57 61 62 58\nf 58 62 63 59\nf 59 63 64 60\nf 61 57 60 64\ng colosseum_pillar_3\nusemtl colosseum_pillar_3\nf 65 66 67 68\nf 69 72 71 70\nf 65 69 70 66\nf 66 70 71 67\nf 67 71 72 68\nf 69 65 68 72\ng banner_3\nusemtl banner_3\nf 73 74 75 76\nf 77 80 79 78\nf 73 77 78 74\nf 74 78 79 75\nf 75 79 80 76\nf 77 73 76 80\ng colosseum_pillar_4\nusemtl colosseum_pillar_4\nf 81 82 83 84\nf 85 88 87 86\nf 81 85 86 82\nf 82 86 87 83\nf 83 87 88 84\nf 85 81 84 88\ng banner_4\nusemtl banner_4\nf 89 90 91 92\nf 93 96 95 94\nf 89 93 94 90\nf 90 94 95 91\nf 91 95 96 92\nf 93 89 92 96\ng colosseum_pillar_5\nusemtl colosseum_pillar_5\nf 97 98 99 100\nf 101 104 103 102\nf 97 101 102 98\nf 98 102 103 99\nf 99 103 104 100\nf 101 97 100 104\ng banner_5\nusemtl banner_5\nf 105 106 107 108\nf 109 112 111 110\nf 105 109 110 106\nf 106 110 111 107\nf 107 111 112 108\nf 109 105 108 112\ng colosseum_pillar_6\nusemtl colosseum_pillar_6\nf 113 114 115 116\nf 117 120 119 118\nf 113 117 118 114\nf 114 118 119 115\nf 115 119 120 116\nf 117 113 116 120\ng banner_6\nusemtl banner_6\nf 121 122 123 124\nf 125 128 127 126\nf 121 125 126 122\nf 122 126 127 123\nf 123 127 128 124\nf 125 121 124 128\ng colosseum_pillar_7\nusemtl colosseum_pillar_7\nf 129 130 131 132\nf 133 136 135 134\nf 129 133 134 130\nf 130 134 135 131\nf 131 135 136 132\nf 133 129 132 136\ng banner_7\nusemtl banner_7\nf 137 138 139 140\nf 141 144 143 142\nf 137 141 142 138\nf 138 142 143 139\nf 139 143 144 140\nf 141 137 140 144\ng colosseum_pillar_8\nusemtl colosseum_pillar_8\nf 145 146 147 148\nf 149 152 151 150\nf 145 149 150 146\nf 146 150 151 147\nf 147 151 152 148\nf 149 145 148 152\ng banner_8\nusemtl banner_8\nf 153 154 155 156\nf 157 160 159 158\nf 153 157 158 154\nf 154 158 159 155\nf 155 159 160 156\nf 157 153 156 160\ng colosseum_pillar_9\nusemtl colosseum_pillar_9\nf 161 162 163 164\nf 165 168 167 166\nf 161 165 166 162\nf 162 166 167 163\nf 163 167 168 164\nf 165 161 164 168\ng banner_9\nusemtl banner_9\nf 169 170 171 172\nf 173 176 175 174\nf 169 173 174 170\nf 170 174 175 171\nf 171 175 176 172\nf 173 169 172 176\ng colosseum_pillar_10\nusemtl colosseum_pillar_10\nf 177 178 179 180\nf 181 184 183 182\nf 177 181 182 178\nf 178 182 183 179\nf 179 183 184 180\nf 181 177 180 184\ng banner_10\nusemtl banner_10\nf 185 186 187 188\nf 189 192 191 190\nf 185 189 190 186\nf 186 190 191 187\nf 187 191 192 188\nf 189 185 188 192\ng colosseum_pillar_11\nusemtl colosseum_pillar_11\nf 193 194 195 196\nf 197 200 199 198\nf 193 197 198 194\nf 194 198 199 195\nf 195 199 200 196\nf 197 193 196 200\ng banner_11\nusemtl banner_11\nf 201 202 203 204\nf 205 208 207 206\nf 201 205 206 202\nf 202 206 207 203\nf 203 207 208 204\nf 205 201 204 208\ng colosseum_pillar_12\nusemtl colosseum_pillar_12\nf 209 210 211 212\nf 213 216 215 214\nf 209 213 214 210\nf 210 214 215 211\nf 211 215 216 212\nf 213 209 212 216\ng banner_12\nusemtl banner_12\nf 217 218 219 220\nf 221 224 223 222\nf 217 221 222 218\nf 218 222 223 219\nf 219 223 224 220\nf 221 217 220 224\ng colosseum_pillar_13\nusemtl colosseum_pillar_13\nf 225 226 227 228\nf 229 232 231 230\nf 225 229 230 226\nf 226 230 231 227\nf 227 231 232 228\nf 229 225 228 232\ng banner_13\nusemtl banner_13\nf 233 234 235 236\nf 237 240 239 238\nf 233 237 238 234\nf 234 238 239 235\nf 235 239 240 236\nf 237 233 236 240\ng colosseum_pillar_14\nusemtl colosseum_pillar_14\nf 241 242 243 244\nf 245 248 247 246\nf 241 245 246 242\nf 242 246 247 243\nf 243 247 248 244\nf 245 241 244 248\ng banner_14\nusemtl banner_14\nf 249 250 251 252\nf 253 256 255 254\nf 249 253 254 250\nf 250 254 255 251\nf 251 255 256 252\nf 253 249 252 256\ng colosseum_pillar_15\nusemtl colosseum_pillar_15\nf 257 258 259 260\nf 261 264 263 262\nf 257 261 262 258\nf 258 262 263 259\nf 259 263 264 260\nf 261 257 260 264\ng banner_15\nusemtl banner_15\nf 265 266 267 268\nf 269 272 271 270\nf 265 269 270 266\nf 266 270 271 267\nf 267 271 272 268\nf 269 265 268 272\ng stand_tier_0\nusemtl stand_tier_0\nf 273 274 275 276\nf 277 280 279 278\nf 273 277 278 274\nf 274 278 279 275\nf 275 279 280 276\nf 277 273 276 280\ng stand_tier_1\nusemtl stand_tier_1\nf 281 282 283 284\nf 285 288 287 286\nf 281 285 286 282\nf 282 286 287 283\nf 283 287 288 284\nf 285 281 284 288\ng stand_tier_2\nusemtl stand_tier_2\nf 289 290 291 292\nf 293 296 295 294\nf 289 293 294 290\nf 290 294 295 291\nf 291 295 296 292\nf 293 289 292 296\n", "great_sword.obj": "# ARENA SWORD prototype blockout mesh; Y-up\nv -0.11000 0.17500 -0.03500\nv 0.11000 0.17500 -0.03500\nv 0.11000 1.72500 -0.03500\nv -0.11000 1.72500 -0.03500\nv -0.11000 0.17500 0.03500\nv 0.11000 0.17500 0.03500\nv 0.11000 1.72500 0.03500\nv -0.11000 1.72500 0.03500\nv -0.42500 0.10000 -0.08000\nv 0.42500 0.10000 -0.08000\nv 0.42500 0.22000 -0.08000\nv -0.42500 0.22000 -0.08000\nv -0.42500 0.10000 0.08000\nv 0.42500 0.10000 0.08000\nv 0.42500 0.22000 0.08000\nv -0.42500 0.22000 0.08000\nv -0.06500 -0.42000 -0.06500\nv 0.06500 -0.42000 -0.06500\nv 0.06500 0.06000 -0.06500\nv -0.06500 0.06000 -0.06500\nv -0.06500 -0.42000 0.06500\nv 0.06500 -0.42000 0.06500\nv 0.06500 0.06000 0.06500\nv -0.06500 0.06000 0.06500\nv -0.10000 -0.58000 -0.10000\nv 0.10000 -0.58000 -0.10000\nv 0.10000 -0.38000 -0.10000\nv -0.10000 -0.38000 -0.10000\nv -0.10000 -0.58000 0.10000\nv 0.10000 -0.58000 0.10000\nv 0.10000 -0.38000 0.10000\nv -0.10000 -0.38000 0.10000\ng blade\nusemtl blade\nf 1 2 3 4\nf 5 8 7 6\nf 1 5 6 2\nf 2 6 7 3\nf 3 7 8 4\nf 5 1 4 8\ng guard\nusemtl guard\nf 9 10 11 12\nf 13 16 15 14\nf 9 13 14 10\nf 10 14 15 11\nf 11 15 16 12\nf 13 9 12 16\ng grip\nusemtl grip\nf 17 18 19 20\nf 21 24 23 22\nf 17 21 22 18\nf 18 22 23 19\nf 19 23 24 20\nf 21 17 20 24\ng pommel\nusemtl pommel\nf 25 26 27 28\nf 29 32 31 30\nf 25 29 30 26\nf 26 30 31 27\nf 27 31 32 28\nf 29 25 28 32\n", "knight_red_steel.obj": "# ARENA SWORD prototype blockout mesh; Y-up\nv -0.39000 1.17500 -0.21000\nv 0.39000 1.17500 -0.21000\nv 0.39000 2.12500 -0.21000\nv -0.39000 2.12500 -0.21000\nv -0.39000 1.17500 0.21000\nv 0.39000 1.17500 0.21000\nv 0.39000 2.12500 0.21000\nv -0.39000 2.12500 0.21000\nv -0.19000 1.16000 0.20000\nv 0.19000 1.16000 0.20000\nv 0.19000 2.08000 0.20000\nv -0.19000 2.08000 0.20000\nv -0.19000 1.16000 0.28000\nv 0.19000 1.16000 0.28000\nv 0.19000 2.08000 0.28000\nv -0.19000 2.08000 0.28000\nv -0.24000 2.14000 -0.21000\nv 0.24000 2.14000 -0.21000\nv 0.24000 2.62000 -0.21000\nv -0.24000 2.62000 -0.21000\nv -0.24000 2.14000 0.21000\nv 0.24000 2.14000 0.21000\nv 0.24000 2.62000 0.21000\nv -0.24000 2.62000 0.21000\nv -0.17000 2.24000 0.20000\nv 0.17000 2.24000 0.20000\nv 0.17000 2.36000 0.20000\nv -0.17000 2.36000 0.20000\nv -0.17000 2.24000 0.28000\nv 0.17000 2.24000 0.28000\nv 0.17000 2.36000 0.28000\nv -0.17000 2.36000 0.28000\nv -0.41000 1.05500 -0.23000\nv 0.41000 1.05500 -0.23000\nv 0.41000 1.18500 -0.23000\nv -0.41000 1.18500 -0.23000\nv -0.41000 1.05500 0.23000\nv 0.41000 1.05500 0.23000\nv 0.41000 1.18500 0.23000\nv -0.41000 1.18500 0.23000\nv -0.36000 0.92500 -0.34000\nv 0.36000 0.92500 -0.34000\nv 0.36000 2.07500 -0.34000\nv -0.36000 2.07500 -0.34000\nv -0.36000 0.92500 -0.26000\nv 0.36000 0.92500 -0.26000\nv 0.36000 2.07500 -0.26000\nv -0.36000 2.07500 -0.26000\nv -0.74000 1.80000 -0.21000\nv -0.32000 1.80000 -0.21000\nv -0.32000 2.16000 -0.21000\nv -0.74000 2.16000 -0.21000\nv -0.74000 1.80000 0.21000\nv -0.32000 1.80000 0.21000\nv -0.32000 2.16000 0.21000\nv -0.74000 2.16000 0.21000\nv -0.70000 1.22000 -0.13000\nv -0.46000 1.22000 -0.13000\nv -0.46000 1.84000 -0.13000\nv -0.70000 1.84000 -0.13000\nv -0.70000 1.22000 0.13000\nv -0.46000 1.22000 0.13000\nv -0.46000 1.84000 0.13000\nv -0.70000 1.84000 0.13000\nv -0.71500 1.07000 -0.10000\nv -0.44500 1.07000 -0.10000\nv -0.44500 1.29000 -0.10000\nv -0.71500 1.29000 -0.10000\nv -0.71500 1.07000 0.18000\nv -0.44500 1.07000 0.18000\nv -0.44500 1.29000 0.18000\nv -0.71500 1.29000 0.18000\nv -0.35000 0.16000 -0.17000\nv -0.05000 0.16000 -0.17000\nv -0.05000 0.94000 -0.17000\nv -0.35000 0.94000 -0.17000\nv -0.35000 0.16000 0.17000\nv -0.05000 0.16000 0.17000\nv -0.05000 0.94000 0.17000\nv -0.35000 0.94000 0.17000\nv -0.37000 0.02000 -0.16000\nv -0.03000 0.02000 -0.16000\nv -0.03000 0.24000 -0.16000\nv -0.37000 0.24000 -0.16000\nv -0.37000 0.02000 0.32000\nv -0.03000 0.02000 0.32000\nv -0.03000 0.24000 0.32000\nv -0.37000 0.24000 0.32000\nv 0.32000 1.80000 -0.21000\nv 0.74000 1.80000 -0.21000\nv 0.74000 2.16000 -0.21000\nv 0.32000 2.16000 -0.21000\nv 0.32000 1.80000 0.21000\nv 0.74000 1.80000 0.21000\nv 0.74000 2.16000 0.21000\nv 0.32000 2.16000 0.21000\nv 0.46000 1.22000 -0.13000\nv 0.70000 1.22000 -0.13000\nv 0.70000 1.84000 -0.13000\nv 0.46000 1.84000 -0.13000\nv 0.46000 1.22000 0.13000\nv 0.70000 1.22000 0.13000\nv 0.70000 1.84000 0.13000\nv 0.46000 1.84000 0.13000\nv 0.44500 1.07000 -0.10000\nv 0.71500 1.07000 -0.10000\nv 0.71500 1.29000 -0.10000\nv 0.44500 1.29000 -0.10000\nv 0.44500 1.07000 0.18000\nv 0.71500 1.07000 0.18000\nv 0.71500 1.29000 0.18000\nv 0.44500 1.29000 0.18000\nv 0.05000 0.16000 -0.17000\nv 0.35000 0.16000 -0.17000\nv 0.35000 0.94000 -0.17000\nv 0.05000 0.94000 -0.17000\nv 0.05000 0.16000 0.17000\nv 0.35000 0.16000 0.17000\nv 0.35000 0.94000 0.17000\nv 0.05000 0.94000 0.17000\nv 0.03000 0.02000 -0.16000\nv 0.37000 0.02000 -0.16000\nv 0.37000 0.24000 -0.16000\nv 0.03000 0.24000 -0.16000\nv 0.03000 0.02000 0.32000\nv 0.37000 0.02000 0.32000\nv 0.37000 0.24000 0.32000\nv 0.03000 0.24000 0.32000\ng torso\nusemtl torso\nf 1 2 3 4\nf 5 8 7 6\nf 1 5 6 2\nf 2 6 7 3\nf 3 7 8 4\nf 5 1 4 8\ng tabard\nusemtl tabard\nf 9 10 11 12\nf 13 16 15 14\nf 9 13 14 10\nf 10 14 15 11\nf 11 15 16 12\nf 13 9 12 16\ng helmet\nusemtl helmet\nf 17 18 19 20\nf 21 24 23 22\nf 17 21 22 18\nf 18 22 23 19\nf 19 23 24 20\nf 21 17 20 24\ng visor\nusemtl visor\nf 25 26 27 28\nf 29 32 31 30\nf 25 29 30 26\nf 26 30 31 27\nf 27 31 32 28\nf 29 25 28 32\ng belt\nusemtl belt\nf 33 34 35 36\nf 37 40 39 38\nf 33 37 38 34\nf 34 38 39 35\nf 35 39 40 36\nf 37 33 36 40\ng cape\nusemtl cape\nf 41 42 43 44\nf 45 48 47 46\nf 41 45 46 42\nf 42 46 47 43\nf 43 47 48 44\nf 45 41 44 48\ng pauldron-1\nusemtl pauldron-1\nf 49 50 51 52\nf 53 56 55 54\nf 49 53 54 50\nf 50 54 55 51\nf 51 55 56 52\nf 53 49 52 56\ng arm-1\nusemtl arm-1\nf 57 58 59 60\nf 61 64 63 62\nf 57 61 62 58\nf 58 62 63 59\nf 59 63 64 60\nf 61 57 60 64\ng gauntlet-1\nusemtl gauntlet-1\nf 65 66 67 68\nf 69 72 71 70\nf 65 69 70 66\nf 66 70 71 67\nf 67 71 72 68\nf 69 65 68 72\ng leg-1\nusemtl leg-1\nf 73 74 75 76\nf 77 80 79 78\nf 73 77 78 74\nf 74 78 79 75\nf 75 79 80 76\nf 77 73 76 80\ng boot-1\nusemtl boot-1\nf 81 82 83 84\nf 85 88 87 86\nf 81 85 86 82\nf 82 86 87 83\nf 83 87 88 84\nf 85 81 84 88\ng pauldron1\nusemtl pauldron1\nf 89 90 91 92\nf 93 96 95 94\nf 89 93 94 90\nf 90 94 95 91\nf 91 95 96 92\nf 93 89 92 96\ng arm1\nusemtl arm1\nf 97 98 99 100\nf 101 104 103 102\nf 97 101 102 98\nf 98 102 103 99\nf 99 103 104 100\nf 101 97 100 104\ng gauntlet1\nusemtl gauntlet1\nf 105 106 107 108\nf 109 112 111 110\nf 105 109 110 106\nf 106 110 111 107\nf 107 111 112 108\nf 109 105 108 112\ng leg1\nusemtl leg1\nf 113 114 115 116\nf 117 120 119 118\nf 113 117 118 114\nf 114 118 119 115\nf 115 119 120 116\nf 117 113 116 120\ng boot1\nusemtl boot1\nf 121 122 123 124\nf 125 128 127 126\nf 121 125 126 122\nf 122 126 127 123\nf 123 127 128 124\nf 125 121 124 128\n", "long_sword.obj": "# ARENA SWORD prototype blockout mesh; Y-up\nv -0.06000 0.20500 -0.02250\nv 0.06000 0.20500 -0.02250\nv 0.06000 1.35500 -0.02250\nv -0.06000 1.35500 -0.02250\nv -0.06000 0.20500 0.02250\nv 0.06000 0.20500 0.02250\nv 0.06000 1.35500 0.02250\nv -0.06000 1.35500 0.02250\nv -0.31000 0.13500 -0.06500\nv 0.31000 0.13500 -0.06500\nv 0.31000 0.22500 -0.06500\nv -0.31000 0.22500 -0.06500\nv -0.31000 0.13500 0.06500\nv 0.31000 0.13500 0.06500\nv 0.31000 0.22500 0.06500\nv -0.31000 0.22500 0.06500\nv -0.05500 -0.21500 -0.05500\nv 0.05500 -0.21500 -0.05500\nv 0.05500 0.13500 -0.05500\nv -0.05500 0.13500 -0.05500\nv -0.05500 -0.21500 0.05500\nv 0.05500 -0.21500 0.05500\nv 0.05500 0.13500 0.05500\nv -0.05500 0.13500 0.05500\nv -0.08500 -0.32500 -0.08500\nv 0.08500 -0.32500 -0.08500\nv 0.08500 -0.15500 -0.08500\nv -0.08500 -0.15500 -0.08500\nv -0.08500 -0.32500 0.08500\nv 0.08500 -0.32500 0.08500\nv 0.08500 -0.15500 0.08500\nv -0.08500 -0.15500 0.08500\ng blade\nusemtl blade\nf 1 2 3 4\nf 5 8 7 6\nf 1 5 6 2\nf 2 6 7 3\nf 3 7 8 4\nf 5 1 4 8\ng guard\nusemtl guard\nf 9 10 11 12\nf 13 16 15 14\nf 9 13 14 10\nf 10 14 15 11\nf 11 15 16 12\nf 13 9 12 16\ng grip\nusemtl grip\nf 17 18 19 20\nf 21 24 23 22\nf 17 21 22 18\nf 18 22 23 19\nf 19 23 24 20\nf 21 17 20 24\ng pommel\nusemtl pommel\nf 25 26 27 28\nf 29 32 31 30\nf 25 29 30 26\nf 26 30 31 27\nf 27 31 32 28\nf 29 25 28 32\n", "shield_red_gold.obj": "# ARENA SWORD prototype blockout mesh; Y-up\nv -0.39000 0.05000 -0.08000\nv 0.39000 0.05000 -0.08000\nv 0.39000 1.05000 -0.08000\nv -0.39000 1.05000 -0.08000\nv -0.39000 0.05000 0.08000\nv 0.39000 0.05000 0.08000\nv 0.39000 1.05000 0.08000\nv -0.39000 1.05000 0.08000\nv -0.09000 0.20000 0.07500\nv 0.09000 0.20000 0.07500\nv 0.09000 0.90000 0.07500\nv -0.09000 0.90000 0.07500\nv -0.09000 0.20000 0.12500\nv 0.09000 0.20000 0.12500\nv 0.09000 0.90000 0.12500\nv -0.09000 0.90000 0.12500\nv -0.29000 0.48000 0.10500\nv 0.29000 0.48000 0.10500\nv 0.29000 0.62000 0.10500\nv -0.29000 0.62000 0.10500\nv -0.29000 0.48000 0.15500\nv 0.29000 0.48000 0.15500\nv 0.29000 0.62000 0.15500\nv -0.29000 0.62000 0.15500\ng shield\nusemtl shield\nf 1 2 3 4\nf 5 8 7 6\nf 1 5 6 2\nf 2 6 7 3\nf 3 7 8 4\nf 5 1 4 8\ng center\nusemtl center\nf 9 10 11 12\nf 13 16 15 14\nf 9 13 14 10\nf 10 14 15 11\nf 11 15 16 12\nf 13 9 12 16\ng cross\nusemtl cross\nf 17 18 19 20\nf 21 24 23 22\nf 17 21 22 18\nf 18 22 23 19\nf 19 23 24 20\nf 21 17 20 24\n", "spear.obj": "# ARENA SWORD prototype blockout mesh; Y-up\nv -0.04500 -0.02500 -0.04500\nv 0.04500 -0.02500 -0.04500\nv 0.04500 2.22500 -0.04500\nv -0.04500 2.22500 -0.04500\nv -0.04500 -0.02500 0.04500\nv 0.04500 -0.02500 0.04500\nv 0.04500 2.22500 0.04500\nv -0.04500 2.22500 0.04500\nv -0.07500 2.18000 -0.05000\nv 0.07500 2.18000 -0.05000\nv 0.07500 2.66000 -0.05000\nv -0.07500 2.66000 -0.05000\nv -0.07500 2.18000 0.05000\nv 0.07500 2.18000 0.05000\nv 0.07500 2.66000 0.05000\nv -0.07500 2.66000 0.05000\ng shaft\nusemtl shaft\nf 1 2 3 4\nf 5 8 7 6\nf 1 5 6 2\nf 2 6 7 3\nf 3 7 8 4\nf 5 1 4 8\ng tip\nusemtl tip\nf 9 10 11 12\nf 13 16 15 14\nf 9 13 14 10\nf 10 14 15 11\nf 11 15 16 12\nf 13 9 12 16\n"}, "mtl": {"battle_axe.mtl": "newmtl haft\nKd 0.3 0.18 0.09\nKa 0.08 0.08 0.08\nKs 0.35 0.35 0.35\nNs 80\n\nnewmtl axe_head\nKd 0.28 0.34 0.4\nKa 0.08 0.08 0.08\nKs 0.35 0.35 0.35\nNs 80\n\nnewmtl edge\nKd 0.72 0.48 0.16\nKa 0.08 0.08 0.08\nKs 0.35 0.35 0.35\nNs 80\n\n", "colosseum_arena_blockout.mtl": "newmtl sand_floor\nKd 0.58 0.43 0.27\nKa 0.08 0.08 0.08\nKs 0.35 0.35 0.35\nNs 80\n\nnewmtl outer_ring\nKd 0.28 0.34 0.4\nKa 0.08 0.08 0.08\nKs 0.35 0.35 0.35\nNs 80\n\nnewmtl colosseum_pillar_0\nKd 0.39 0.36 0.33\nKa 0.08 0.08 0.08\nKs 0.35 0.35 0.35\nNs 80\n\nnewmtl banner_0\nKd 0.48 0.035 0.045\nKa 0.08 0.08 0.08\nKs 0.35 0.35 0.35\nNs 80\n\nnewmtl colosseum_pillar_1\nKd 0.39 0.36 0.33\nKa 0.08 0.08 0.08\nKs 0.35 0.35 0.35\nNs 80\n\nnewmtl banner_1\nKd 0.48 0.035 0.045\nKa 0.08 0.08 0.08\nKs 0.35 0.35 0.35\nNs 80\n\nnewmtl colosseum_pillar_2\nKd 0.39 0.36 0.33\nKa 0.08 0.08 0.08\nKs 0.35 0.35 0.35\nNs 80\n\nnewmtl banner_2\nKd 0.48 0.035 0.045\nKa 0.08 0.08 0.08\nKs 0.35 0.35 0.35\nNs 80\n\nnewmtl colosseum_pillar_3\nKd 0.39 0.36 0.33\nKa 0.08 0.08 0.08\nKs 0.35 0.35 0.35\nNs 80\n\nnewmtl banner_3\nKd 0.48 0.035 0.045\nKa 0.08 0.08 0.08\nKs 0.35 0.35 0.35\nNs 80\n\nnewmtl colosseum_pillar_4\nKd 0.39 0.36 0.33\nKa 0.08 0.08 0.08\nKs 0.35 0.35 0.35\nNs 80\n\nnewmtl banner_4\nKd 0.48 0.035 0.045\nKa 0.08 0.08 0.08\nKs 0.35 0.35 0.35\nNs 80\n\nnewmtl colosseum_pillar_5\nKd 0.39 0.36 0.33\nKa 0.08 0.08 0.08\nKs 0.35 0.35 0.35\nNs 80\n\nnewmtl banner_5\nKd 0.48 0.035 0.045\nKa 0.08 0.08 0.08\nKs 0.35 0.35 0.35\nNs 80\n\nnewmtl colosseum_pillar_6\nKd 0.39 0.36 0.33\nKa 0.08 0.08 0.08\nKs 0.35 0.35 0.35\nNs 80\n\nnewmtl banner_6\nKd 0.48 0.035 0.045\nKa 0.08 0.08 0.08\nKs 0.35 0.35 0.35\nNs 80\n\nnewmtl colosseum_pillar_7\nKd 0.39 0.36 0.33\nKa 0.08 0.08 0.08\nKs 0.35 0.35 0.35\nNs 80\n\nnewmtl banner_7\nKd 0.48 0.035 0.045\nKa 0.08 0.08 0.08\nKs 0.35 0.35 0.35\nNs 80\n\nnewmtl colosseum_pillar_8\nKd 0.39 0.36 0.33\nKa 0.08 0.08 0.08\nKs 0.35 0.35 0.35\nNs 80\n\nnewmtl banner_8\nKd 0.48 0.035 0.045\nKa 0.08 0.08 0.08\nKs 0.35 0.35 0.35\nNs 80\n\nnewmtl colosseum_pillar_9\nKd 0.39 0.36 0.33\nKa 0.08 0.08 0.08\nKs 0.35 0.35 0.35\nNs 80\n\nnewmtl banner_9\nKd 0.48 0.035 0.045\nKa 0.08 0.08 0.08\nKs 0.35 0.35 0.35\nNs 80\n\nnewmtl colosseum_pillar_10\nKd 0.39 0.36 0.33\nKa 0.08 0.08 0.08\nKs 0.35 0.35 0.35\nNs 80\n\nnewmtl banner_10\nKd 0.48 0.035 0.045\nKa 0.08 0.08 0.08\nKs 0.35 0.35 0.35\nNs 80\n\nnewmtl colosseum_pillar_11\nKd 0.39 0.36 0.33\nKa 0.08 0.08 0.08\nKs 0.35 0.35 0.35\nNs 80\n\nnewmtl banner_11\nKd 0.48 0.035 0.045\nKa 0.08 0.08 0.08\nKs 0.35 0.35 0.35\nNs 80\n\nnewmtl colosseum_pillar_12\nKd 0.39 0.36 0.33\nKa 0.08 0.08 0.08\nKs 0.35 0.35 0.35\nNs 80\n\nnewmtl banner_12\nKd 0.48 0.035 0.045\nKa 0.08 0.08 0.08\nKs 0.35 0.35 0.35\nNs 80\n\nnewmtl colosseum_pillar_13\nKd 0.39 0.36 0.33\nKa 0.08 0.08 0.08\nKs 0.35 0.35 0.35\nNs 80\n\nnewmtl banner_13\nKd 0.48 0.035 0.045\nKa 0.08 0.08 0.08\nKs 0.35 0.35 0.35\nNs 80\n\nnewmtl colosseum_pillar_14\nKd 0.39 0.36 0.33\nKa 0.08 0.08 0.08\nKs 0.35 0.35 0.35\nNs 80\n\nnewmtl banner_14\nKd 0.48 0.035 0.045\nKa 0.08 0.08 0.08\nKs 0.35 0.35 0.35\nNs 80\n\nnewmtl colosseum_pillar_15\nKd 0.39 0.36 0.33\nKa 0.08 0.08 0.08\nKs 0.35 0.35 0.35\nNs 80\n\nnewmtl banner_15\nKd 0.48 0.035 0.045\nKa 0.08 0.08 0.08\nKs 0.35 0.35 0.35\nNs 80\n\nnewmtl stand_tier_0\nKd 0.47 0.43 0.39\nKa 0.08 0.08 0.08\nKs 0.35 0.35 0.35\nNs 80\n\nnewmtl stand_tier_1\nKd 0.47 0.43 0.39\nKa 0.08 0.08 0.08\nKs 0.35 0.35 0.35\nNs 80\n\nnewmtl stand_tier_2\nKd 0.47 0.43 0.39\nKa 0.08 0.08 0.08\nKs 0.35 0.35 0.35\nNs 80\n\n", "great_sword.mtl": "newmtl blade\nKd 0.28 0.34 0.4\nKa 0.08 0.08 0.08\nKs 0.35 0.35 0.35\nNs 80\n\nnewmtl guard\nKd 0.72 0.48 0.16\nKa 0.08 0.08 0.08\nKs 0.35 0.35 0.35\nNs 80\n\nnewmtl grip\nKd 0.07 0.09 0.12\nKa 0.08 0.08 0.08\nKs 0.35 0.35 0.35\nNs 80\n\nnewmtl pommel\nKd 0.72 0.48 0.16\nKa 0.08 0.08 0.08\nKs 0.35 0.35 0.35\nNs 80\n\n", "knight_red_steel.mtl": "newmtl torso\nKd 0.28 0.34 0.4\nKa 0.08 0.08 0.08\nKs 0.35 0.35 0.35\nNs 80\n\nnewmtl tabard\nKd 0.48 0.035 0.045\nKa 0.08 0.08 0.08\nKs 0.35 0.35 0.35\nNs 80\n\nnewmtl helmet\nKd 0.07 0.09 0.12\nKa 0.08 0.08 0.08\nKs 0.35 0.35 0.35\nNs 80\n\nnewmtl visor\nKd 0.28 0.34 0.4\nKa 0.08 0.08 0.08\nKs 0.35 0.35 0.35\nNs 80\n\nnewmtl belt\nKd 0.72 0.48 0.16\nKa 0.08 0.08 0.08\nKs 0.35 0.35 0.35\nNs 80\n\nnewmtl cape\nKd 0.48 0.035 0.045\nKa 0.08 0.08 0.08\nKs 0.35 0.35 0.35\nNs 80\n\nnewmtl pauldron-1\nKd 0.28 0.34 0.4\nKa 0.08 0.08 0.08\nKs 0.35 0.35 0.35\nNs 80\n\nnewmtl arm-1\nKd 0.07 0.09 0.12\nKa 0.08 0.08 0.08\nKs 0.35 0.35 0.35\nNs 80\n\nnewmtl gauntlet-1\nKd 0.28 0.34 0.4\nKa 0.08 0.08 0.08\nKs 0.35 0.35 0.35\nNs 80\n\nnewmtl leg-1\nKd 0.07 0.09 0.12\nKa 0.08 0.08 0.08\nKs 0.35 0.35 0.35\nNs 80\n\nnewmtl boot-1\nKd 0.28 0.34 0.4\nKa 0.08 0.08 0.08\nKs 0.35 0.35 0.35\nNs 80\n\nnewmtl pauldron1\nKd 0.28 0.34 0.4\nKa 0.08 0.08 0.08\nKs 0.35 0.35 0.35\nNs 80\n\nnewmtl arm1\nKd 0.07 0.09 0.12\nKa 0.08 0.08 0.08\nKs 0.35 0.35 0.35\nNs 80\n\nnewmtl gauntlet1\nKd 0.28 0.34 0.4\nKa 0.08 0.08 0.08\nKs 0.35 0.35 0.35\nNs 80\n\nnewmtl leg1\nKd 0.07 0.09 0.12\nKa 0.08 0.08 0.08\nKs 0.35 0.35 0.35\nNs 80\n\nnewmtl boot1\nKd 0.28 0.34 0.4\nKa 0.08 0.08 0.08\nKs 0.35 0.35 0.35\nNs 80\n\n", "long_sword.mtl": "newmtl blade\nKd 0.28 0.34 0.4\nKa 0.08 0.08 0.08\nKs 0.35 0.35 0.35\nNs 80\n\nnewmtl guard\nKd 0.72 0.48 0.16\nKa 0.08 0.08 0.08\nKs 0.35 0.35 0.35\nNs 80\n\nnewmtl grip\nKd 0.07 0.09 0.12\nKa 0.08 0.08 0.08\nKs 0.35 0.35 0.35\nNs 80\n\nnewmtl pommel\nKd 0.72 0.48 0.16\nKa 0.08 0.08 0.08\nKs 0.35 0.35 0.35\nNs 80\n\n", "shield_red_gold.mtl": "newmtl shield\nKd 0.48 0.035 0.045\nKa 0.08 0.08 0.08\nKs 0.35 0.35 0.35\nNs 80\n\nnewmtl center\nKd 0.72 0.48 0.16\nKa 0.08 0.08 0.08\nKs 0.35 0.35 0.35\nNs 80\n\nnewmtl cross\nKd 0.72 0.48 0.16\nKa 0.08 0.08 0.08\nKs 0.35 0.35 0.35\nNs 80\n\n", "spear.mtl": "newmtl shaft\nKd 0.3 0.18 0.09\nKa 0.08 0.08 0.08\nKs 0.35 0.35 0.35\nNs 80\n\nnewmtl tip\nKd 0.28 0.34 0.4\nKa 0.08 0.08 0.08\nKs 0.35 0.35 0.35\nNs 80\n\n"}}</script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/build/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/OBJLoader.js"></script>
+<script type="module">
+import RAPIER from 'https://cdn.jsdelivr.net/npm/@dimforge/rapier3d-compat@0.12.0/rapier.es.js';
+const $=id=>document.getElementById(id);
+const ASSET_ID="0caac8d62310adc2d62b718462d0bbed";
+const showErr=()=>{$('err').style.display='flex';};
+if(typeof THREE==='undefined'||!THREE.OBJLoader){showErr();throw new Error('Three.js atau OBJLoader gagal dimuat');}
+
+const coarse=matchMedia('(pointer:coarse)').matches;
+let renderer;
+try{renderer=new THREE.WebGLRenderer({canvas:$('c'),antialias:true});}catch(e){showErr();throw e;}
+renderer.shadowMap.enabled=true;
+renderer.shadowMap.type=THREE.PCFSoftShadowMap;
+
+const scene=new THREE.Scene();
+const SKY=0xb4bfc9;
+scene.background=new THREE.Color(SKY);
+scene.fog=new THREE.Fog(SKY,30,80);
+const camera=new THREE.PerspectiveCamera(60,1,0.1,200);
+
+const ARENA_LIM=6.2;
+const QUALITY={
+  low:{pr:1,map:512,shadows:false},
+  medium:{pr:1.5,map:1024,shadows:true},
+  high:{pr:2,map:2048,shadows:true}
+};
+let quality=coarse?'low':'medium';
+const REST=-1.3;
+const BLUE={tabard:0x2d4a7a,cape:0x2d4a7a};
+
+/* ---------- Cahaya ---------- */
+scene.add(new THREE.HemisphereLight(0xdbe8ff,0x6b5234,0.9));
+const sun=new THREE.DirectionalLight(0xfff0d4,2.4);
+sun.position.set(-10,18,8);
+sun.castShadow=true;
+Object.assign(sun.shadow.camera,{left:-12,right:12,top:12,bottom:-12,near:1,far:60});
+sun.shadow.camera.updateProjectionMatrix();
+sun.shadow.bias=-0.0005;
+sun.shadow.normalBias=0.03;
+scene.add(sun);
+
+/* ---------- Aset ---------- */
+let T=null,player=null,foe=null,arenaObj=null;
+const loader=new THREE.OBJLoader();
+
+function colorsOf(objName){
+  const m={};let cur=null;
+  const txt=(T&&T.mtl[objName.replace(/\.obj$/,'.mtl')])||'';
+  for(const line of txt.split('\n')){
+    const p=line.trim().split(/\s+/);
+    if(p[0]==='newmtl'){cur=p[1];m[cur]=null;}
+    else if(p[0]==='Kd'&&cur)m[cur]=[+p[1],+p[2],+p[3]];
+  }
+  return m;
+}
+function paint(root,colors,tint={}){
+  root.traverse(o=>{
+    if(!o.isMesh)return;
+    const name=(o.material&&o.material.name)||(o.parent&&o.parent.name)||o.name||'';
+    let c;
+    if(tint[name]!==undefined)c=new THREE.Color(tint[name]);
+    else if(colors[name])c=new THREE.Color(colors[name][0],colors[name][1],colors[name][2]);
+    else c=new THREE.Color(0.5,0.5,0.5);
+    const metal=!/tabard|cape|banner|sand|ring|stand|pillar|floor/.test(name);
+    o.material=new THREE.MeshStandardMaterial({color:c,metalness:metal?0.5:0.02,roughness:metal?0.42:0.85});
+    o.geometry.computeVertexNormals();
+    o.castShadow=true;o.receiveShadow=true;
+  });
+  return root;
+}
+function makeProp(objName,tint){
+  return paint(loader.parse(T.obj[objName]),colorsOf(objName),tint);
+}
+
+/* ---------- Rig pivot sederhana ---------- */
+function rigKnight(g){
+  const box=o=>new THREE.Box3().setFromObject(o);
+  const sideOf=o=>{const b=box(o);return (b.min.x+b.max.x)/2<0?'R':'L';};
+  const arms={L:[],R:[]},legs={L:[],R:[]};
+  for(const k of [...g.children]){
+    if(/^(arm|pauldron|gauntlet)/.test(k.name))arms[sideOf(k)].push(k);
+    else if(/^(leg|boot)/.test(k.name))legs[sideOf(k)].push(k);
+  }
+  const root=new THREE.Group();
+  root.add(g);
+  // pivot dibuat di tepi atas anggota, lalu geometri digeser agar relatif terhadap pivot
+  const pivot=(list,anchorPrefix)=>{
+    const anchor=list.find(m=>m.name.startsWith(anchorPrefix))||list[0];
+    const b=box(anchor);
+    const p=new THREE.Vector3((b.min.x+b.max.x)/2,b.max.y-0.08,(b.min.z+b.max.z)/2);
+    const hm=list.find(m=>/gauntlet/.test(m.name));
+    let hand=new THREE.Vector3(0,-0.62,0);
+    if(hm){const hb=box(hm);hand=new THREE.Vector3((hb.min.x+hb.max.x)/2,(hb.min.y+hb.max.y)/2,(hb.min.z+hb.max.z)/2).sub(p);}
+    const grp=new THREE.Group();
+    grp.position.copy(p);
+    root.add(grp);
+    for(const m of list){
+      m.geometry.translate(-p.x,-p.y,-p.z);
+      m.parent.remove(m);
+      grp.add(m);
+    }
+    return {grp,hand};
+  };
+  const arm={L:pivot(arms.L,'pauldron'),R:pivot(arms.R,'pauldron')};
+  const leg={L:pivot(legs.L,'leg'),R:pivot(legs.R,'leg')};
+  return {root,arm,leg};
+}
+
+function makeFighter(tint){
+  const g=paint(loader.parse(T.obj['knight_red_steel.obj']),colorsOf('knight_red_steel.obj'),tint);
+  const rig=rigKnight(g);
+  const f={root:new THREE.Group(),rig,weapon:null,shield:null,phase:0,amp:0,hp:100,stam:100,state:'idle',st:0,hit:false,block:false,blockK:0,knock:new THREE.Vector3(),atkRot:null,dead:false,reach:1.3,wname:'long_sword',aiT:1.5};
+  f.root.add(rig.root);
+  scene.add(f.root);
+  f.handR=new THREE.Group();f.handR.position.copy(rig.arm.R.hand);rig.arm.R.grp.add(f.handR);
+  f.handL=new THREE.Group();f.handL.position.copy(rig.arm.L.hand);rig.arm.L.grp.add(f.handL);
+  return f;
+}
+function centerGrip(w){
+  const g=w.getObjectByName('grip');
+  if(!g)return; // spear dan kapak: pangkal gagang sudah di titik asal
+  const c=new THREE.Box3().setFromObject(g).getCenter(new THREE.Vector3());
+  w.traverse(o=>{if(o.isMesh)o.geometry.translate(-c.x,-c.y,-c.z);});
+}
+function equipWeapon(f,name){
+  if(f.weapon)f.handR.remove(f.weapon);
+  f.weapon=makeProp(name+'.obj');
+  centerGrip(f.weapon);
+  f.reach=new THREE.Box3().setFromObject(f.weapon).max.y;
+  f.wname=name;
+  f.weapon.rotation.x=Math.PI; // bilah searah lengan yang terayun ke depan
+  f.handR.add(f.weapon);
+}
+function equipShield(f){
+  if(f.shield)f.handL.remove(f.shield);
+  const s=makeProp('shield_red_gold.obj');
+  s.children.forEach(m=>m.geometry.translate(0,-0.55,0)); // pusat perisai di genggaman
+  s.rotation.x=-REST; // mengimbangi rotasi lengan agar perisai tegak
+  f.shield=s;
+  f.handL.add(s);
+}
+
+/* ---------- Animasi ---------- */
+function animateFighter(f,amp,dt,t){
+  f.amp+=(amp-f.amp)*Math.min(1,dt*10);
+  f.phase+=dt*f.amp*7;
+  const a=f.amp,s=Math.sin(f.phase);
+  const r=f.rig;
+  r.leg.L.grp.rotation.x=s*0.6*a;
+  r.leg.R.grp.rotation.x=-s*0.6*a;
+  r.arm.R.grp.rotation.x=f.atkRot!=null?f.atkRot:REST+s*0.08*a;
+  f.blockK+=((f.block?1:0)-f.blockK)*Math.min(1,dt*8);
+  r.arm.L.grp.rotation.x=REST-s*0.08*a-0.6*f.blockK;
+  if(f.shield)f.shield.rotation.x=-r.arm.L.grp.rotation.x;
+  r.root.position.y=Math.abs(s)*0.03*a+Math.sin(t*1.8)*0.008*(1-a);
+}
+
+/* ---------- Input ---------- */
+const keys={};
+addEventListener('keydown',e=>{
+  keys[e.code]=true;
+  if(e.code==='Space'&&!e.repeat)startAttack(player);
+  if(e.code==='KeyR'&&!e.repeat)restart();
+  if(['Space','ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].includes(e.code))e.preventDefault();
+});
+addEventListener('keyup',e=>{keys[e.code]=false;});
+addEventListener('blur',()=>{for(const k in keys)keys[k]=false;});
+
+let touchX=0,touchZ=0,sprintBtn=false,joyId=null,dragId=null,dragX=0;
+const joy=$('joy'),knob=$('knob'),sprintEl=$('sprint');
+if(coarse){joy.style.display='block';sprintEl.style.display='block';}
+
+function joyMove(e){
+  const r=joy.getBoundingClientRect();
+  const cx=r.left+r.width/2,cy=r.top+r.height/2;
+  let dx=e.clientX-cx,dy=e.clientY-cy;
+  const max=r.width/2-26,L=Math.hypot(dx,dy);
+  if(L>max){dx*=max/L;dy*=max/L;}
+  knob.style.transform=`translate(${dx}px,${dy}px)`;
+  touchX=dx/max;touchZ=-dy/max;
+}
+function joyEnd(){joyId=null;touchX=0;touchZ=0;knob.style.transform='';}
+joy.addEventListener('pointerdown',e=>{joyId=e.pointerId;joy.setPointerCapture(e.pointerId);joyMove(e);});
+joy.addEventListener('pointermove',e=>{if(e.pointerId===joyId)joyMove(e);});
+joy.addEventListener('pointerup',joyEnd);
+joy.addEventListener('pointercancel',joyEnd);
+
+const setSprint=v=>{sprintBtn=v;sprintEl.classList.toggle('on',v);};
+sprintEl.addEventListener('pointerdown',e=>{e.preventDefault();setSprint(true);});
+sprintEl.addEventListener('pointerup',()=>setSprint(false));
+sprintEl.addEventListener('pointercancel',()=>setSprint(false));
+
+const cv=$('c');
+cv.addEventListener('pointerdown',e=>{dragId=e.pointerId;dragX=e.clientX;cv.setPointerCapture(e.pointerId);});
+cv.addEventListener('pointermove',e=>{
+  if(e.pointerId!==dragId)return;
+  camYaw-=(e.clientX-dragX)*0.008;dragX=e.clientX;
+});
+const dragEnd=e=>{if(e.pointerId===dragId)dragId=null;};
+cv.addEventListener('pointerup',dragEnd);
+cv.addEventListener('pointercancel',dragEnd);
+
+/* ---------- Kualitas & gear ---------- */
+const qSel=$('q');qSel.value=quality;
+function resize(){
+  const w=innerWidth,h=innerHeight;
+  renderer.setSize(w,h,false);
+  camera.aspect=w/h;
+  camera.fov=w/h<0.8?72:60;
+  camera.updateProjectionMatrix();
+}
+function applyQuality(){
+  const q=QUALITY[quality];
+  renderer.setPixelRatio(Math.min(devicePixelRatio,q.pr));
+  renderer.shadowMap.enabled=q.shadows;
+  sun.shadow.mapSize.set(q.map,q.map);
+  if(sun.shadow.map){sun.shadow.map.dispose();sun.shadow.map=null;}
+  resize();
+}
+qSel.addEventListener('change',()=>{quality=qSel.value;applyQuality();});
+$('wpn').addEventListener('change',()=>{if(player)equipWeapon(player,$('wpn').value);});
+$('shd').addEventListener('change',()=>{if(player&&player.shield)player.shield.visible=$('shd').value==='1';});
+addEventListener('resize',resize);
+
+/* ---------- Kamera & update ---------- */
+let camYaw=Math.PI;
+const camDist=5.5,camHeight=2.6;
+camera.position.set(0,camHeight,-camDist);
+let elapsed=0,stamina=100,timeLeft=150;
+
+function turnTo(o,target,k){
+  let d=target-o.rotation.y;
+  d=Math.atan2(Math.sin(d),Math.cos(d));
+  o.rotation.y+=d*k;
+}
+function clampArena(p){
+  const r=Math.hypot(p.x,p.z);
+  if(r>ARENA_LIM){p.x*=ARENA_LIM/r;p.z*=ARENA_LIM/r;}
+}
+
+const WEAPON_DMG={long_sword:18,great_sword:26,battle_axe:22,spear:16};
+const ATK={windup:0.28,strike:0.16,recover:0.38},ATK_COST=22;
+let touchBlock=false,mouseBlock=false,ended=false;
+
+function setState(f,s){f.state=s;f.st=0;}
+function startAttack(f){
+  if(!f||f.dead||f.state!=='idle'||f.block||f.stam<ATK_COST)return;
+  f.stam-=ATK_COST;f.hit=false;setState(f,'windup');
+}
+function stepAttack(f,dt){
+  f.st+=dt;
+  if(f.state==='windup'){
+    f.atkRot=REST+(-2.6-REST)*Math.min(1,f.st/ATK.windup);
+    if(f.st>=ATK.windup)setState(f,'strike');
+  }else if(f.state==='strike'){
+    f.atkRot=-2.6+1.6*Math.min(1,f.st/ATK.strike);
+    if(f.st>=ATK.strike)setState(f,'recover');
+  }else if(f.state==='recover'){
+    f.atkRot=-1.0+(REST+1.0)*Math.min(1,f.st/ATK.recover);
+    if(f.st>=ATK.recover){setState(f,'idle');f.atkRot=null;}
+  }
+}
+function endRound(msg){
+  if(ended)return;
+  ended=true;
+  const r=$('result');r.textContent=msg+'  ·  R untuk ulang';r.style.display='flex';
+}
+function kill(d){
+  d.dead=true;setState(d,'idle');d.atkRot=null;
+  endRound(d===foe?'KEMENANGAN':'KALAH');
+}
+// Raycast sepanjang bilah (pangkal -> ujung) ke hurtbox lawan lewat Rapier
+function bladeHit(a,d){
+  if(a.state!=='strike'||a.hit||!a.weapon||!world)return;
+  a.root.updateMatrixWorld(true);
+  const base=a.weapon.localToWorld(new THREE.Vector3(0,0.15,0));
+  const tip=a.weapon.localToWorld(new THREE.Vector3(0,a.reach,0));
+  const dir=tip.clone().sub(base),len=dir.length();
+  if(len<1e-4)return;
+  dir.multiplyScalar(1/len);
+  const hit=world.castRay(new RAPIER.Ray(base,dir),len,true,undefined,undefined,a.hurt);
+  if(!hit||hit.collider.handle!==d.hurt.handle)return;
+  a.hit=true;
+  const toA=new THREE.Vector3().subVectors(a.root.position,d.root.position);
+  toA.y=0;toA.normalize();
+  const fwd=new THREE.Vector3(Math.sin(d.root.rotation.y),0,Math.cos(d.root.rotation.y));
+  if(d.block&&fwd.dot(toA)>0.5){
+    d.stam=Math.max(0,d.stam-30);
+    d.knock.addScaledVector(toA,-0.5);
+  }else{
+    d.hp=Math.max(0,d.hp-(WEAPON_DMG[a.wname]||18));
+    d.knock.addScaledVector(toA,-2.2);
+    if(d.hp<=0)kill(d);
+  }
+}
+function tickFighter(f,dt){
+  if(f.state!=='idle')stepAttack(f,dt);
+  f.root.position.x+=f.knock.x*dt;
+  f.root.position.z+=f.knock.z*dt;
+  f.knock.multiplyScalar(Math.exp(-6*dt));
+  clampArena(f.root.position);
+  if(f.dead)f.root.rotation.x=Math.max(-Math.PI/2,f.root.rotation.x-dt*2.5);
+}
+
+function updatePlayer(dt){
+  if(keys.KeyQ)camYaw+=dt*2;
+  if(keys.KeyE)camYaw-=dt*2;
+  let ix=(keys.KeyD||keys.ArrowRight?1:0)-(keys.KeyA||keys.ArrowLeft?1:0);
+  let iz=(keys.KeyW||keys.ArrowUp?1:0)-(keys.KeyS||keys.ArrowDown?1:0);
+  ix+=touchX;iz+=touchZ;
+  const mag=ended?0:Math.min(1,Math.hypot(ix,iz));
+  const moving=mag>0.08&&!player.dead;
+  player.block=!!(keys.KeyF||touchBlock||mouseBlock)&&!player.dead&&player.state==='idle'&&player.stam>0&&!ended;
+  const sprint=!!(keys.ShiftLeft||keys.ShiftRight||sprintBtn)&&moving&&player.stam>3&&!player.block&&player.state==='idle';
+  if(player.block)player.stam=Math.max(0,player.stam-12*dt);
+  else if(sprint)player.stam=Math.max(0,player.stam-28*dt);
+  else player.stam=Math.min(100,player.stam+14*dt);
+  let amp=0;
+  if(moving&&!player.block){
+    const sy=Math.sin(camYaw),cy=Math.cos(camYaw);
+    const dx=-sy*iz+cy*ix,dz=-cy*iz-sy*ix,dl=Math.hypot(dx,dz)||1;
+    const ux=dx/dl,uz=dz/dl;
+    const spd=(sprint?4.2:2.2)*mag*(player.state==='idle'?1:0.5);
+    player.root.position.x+=ux*spd*dt;
+    player.root.position.z+=uz*spd*dt;
+    clampArena(player.root.position);
+    turnTo(player.root,Math.atan2(ux,uz),1-Math.exp(-12*dt));
+    amp=(sprint?1.35:1)*mag;
+  }
+  animateFighter(player,amp,dt,elapsed);
+}
+
+function updateFoe(dt){
+  const dx=player.root.position.x-foe.root.position.x;
+  const dz=player.root.position.z-foe.root.position.z;
+  const dist=Math.hypot(dx,dz)||1;
+  turnTo(foe.root,Math.atan2(dx,dz),1-Math.exp(-6*dt));
+  let amp=0;
+  if(!foe.dead&&foe.state==='idle'&&!foe.block&&dist>2.0){
+    foe.root.position.x+=dx/dist*1.4*dt;
+    foe.root.position.z+=dz/dist*1.4*dt;
+    amp=0.55;
+  }
+  foe.aiT-=dt;
+  if(!foe.dead&&foe.aiT<=0&&dist<2.3&&foe.state==='idle'&&!foe.block){
+    startAttack(foe);foe.aiT=1.4+Math.random()*1.2;
+  }
+  const threat=(player.state==='windup'||player.state==='strike')&&dist<3;
+  foe.block=threat&&!foe.dead&&foe.state==='idle'&&foe.stam>10;
+  if(foe.block)foe.stam=Math.max(0,foe.stam-12*dt);
+  else foe.stam=Math.min(100,foe.stam+14*dt);
+  animateFighter(foe,amp,dt,elapsed);
+}
+
+function updateCamera(dt){
+  const sy=Math.sin(camYaw),cy=Math.cos(camYaw);
+  const px=player.root.position.x,pz=player.root.position.z;
+  const target=new THREE.Vector3(px+sy*camDist,camHeight,pz+cy*camDist);
+  camera.position.lerp(target,1-Math.exp(-8*dt));
+  camera.lookAt(px,1.5,pz);
+}
+
+const clock=new THREE.Clock();
+let fpsAcc=0,fpsCnt=0;
+function frame(){
+  requestAnimationFrame(frame);
+  const dt=Math.min(clock.getDelta(),0.05);
+  elapsed+=dt;
+  if(player&&foe&&world){
+    updatePlayer(dt);
+    updateFoe(dt);
+    tickFighter(player,dt);
+    tickFighter(foe,dt);
+    for(const f of [player,foe])f.body.setNextKinematicTranslation({x:f.root.position.x,y:0,z:f.root.position.z});
+    world.step();
+    bladeHit(player,foe);
+    bladeHit(foe,player);
+    updateCamera(dt);
+    if(!ended){
+      timeLeft=Math.max(0,timeLeft-dt);
+      if(timeLeft<=0)endRound('WAKTU HABIS · '+(player.hp>foe.hp?'KEMENANGAN':player.hp<foe.hp?'KALAH':'SERI'));
+    }
+    const mm=Math.floor(timeLeft/60),ss=Math.floor(timeLeft%60);
+    $('timer').textContent=String(mm).padStart(2,'0')+':'+String(ss).padStart(2,'0');
+    $('stam').style.width=player.stam+'%';
+    $('hpP').style.width=player.hp+'%';
+    $('hpF').style.width=foe.hp+'%';
+  }
+  renderer.render(scene,camera);
+  fpsAcc+=dt;fpsCnt++;
+  if(fpsAcc>=0.5){
+    $('fps').textContent=Math.round(fpsCnt/fpsAcc)+' FPS';
+    fpsAcc=0;fpsCnt=0;
+  }
+}
+
+function makeFighterPhys(f){
+  f.body=world.createRigidBody(RAPIER.RigidBodyDesc.kinematicPositionBased().setTranslation(f.root.position.x,0,f.root.position.z));
+  f.hurt=world.createCollider(RAPIER.ColliderDesc.capsule(0.55,0.35).setTranslation(0,0.9,0).setSensor(true),f.body);
+}
+function restart(){
+  if(!player||!foe)return;
+  for(const f of [player,foe]){
+    f.hp=100;f.stam=100;f.dead=false;f.block=false;f.blockK=0;
+    f.knock.set(0,0,0);f.root.rotation.x=0;f.aiT=1.5;
+    setState(f,'idle');f.atkRot=null;
+  }
+  player.root.position.set(0,0,-4);player.root.rotation.y=0;
+  foe.root.position.set(0,0,4);foe.root.rotation.y=Math.PI;
+  ended=false;timeLeft=150;
+  $('result').style.display='none';
+}
+
+/* ---------- Boot ---------- */
+async function boot(){
+  const st=$('status');
+  const inline=document.getElementById('assets-json');
+  if(!inline&&ASSET_ID.startsWith('__')){st.textContent='Aset belum terpasang.';return;}
+  try{
+    if(inline&&inline.textContent.trim())T=JSON.parse(inline.textContent);
+    else{
+      const res=await fetch('/_blob/'+ASSET_ID);
+      if(!res.ok)throw new Error('HTTP '+res.status);
+      T=await res.json();
+    }
+    await RAPIER.init();
+    world=new RAPIER.World({x:0,y:-9.81,z:0});
+    world.createCollider(RAPIER.ColliderDesc.cuboid(12,0.5,12).setTranslation(0,-0.5,0));
+    arenaObj=paint(loader.parse(T.obj['colosseum_arena_blockout.obj']),colorsOf('colosseum_arena_blockout.obj'));
+    scene.add(arenaObj);
+
+    player=makeFighter(null);
+    player.root.position.set(0,0,-4);
+    equipWeapon(player,$('wpn').value);
+    equipShield(player);
+    player.shield.visible=$('shd').value==='1';
+    makeFighterPhys(player);
+
+    foe=makeFighter(BLUE);
+    foe.root.position.set(0,0,4);
+    foe.root.rotation.y=Math.PI;
+    equipWeapon(foe,'long_sword');
+    equipShield(foe);
+    makeFighterPhys(foe);
+
+    st.style.display='none';
+  }catch(err){
+    st.textContent='Gagal memuat: '+err.message;
+  }
+}
+
+$('atk').addEventListener('pointerdown',e=>{e.preventDefault();startAttack(player);});
+$('blk').addEventListener('pointerdown',e=>{e.preventDefault();touchBlock=true;});
+const endBlk=()=>{touchBlock=false;};
+$('blk').addEventListener('pointerup',endBlk);
+$('blk').addEventListener('pointercancel',endBlk);
+cv.addEventListener('pointerdown',e=>{if(e.button===0)startAttack(player);if(e.button===2)mouseBlock=true;});
+cv.addEventListener('pointerup',e=>{if(e.button===2)mouseBlock=false;});
+cv.addEventListener('pointercancel',()=>{mouseBlock=false;});
+cv.addEventListener('contextmenu',e=>e.preventDefault());
+if(coarse){$('atk').style.display='block';$('blk').style.display='block';}
+
+resize();
+applyQuality();
+frame();
+boot();
+</script>
+</body>
+</html>
