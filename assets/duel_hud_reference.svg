@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1400" height="800" viewBox="0 0 1400 800">
+<rect width="1400" height="800" fill="#171717"/><text x="60" y="75" fill="#e6c28b" font-family="Arial" font-size="38">ARENA SWORD — DUEL HUD</text>
+<rect x="50" y="110" width="1300" height="65" rx="12" fill="#111820" stroke="#9b7545" stroke-width="2"/>
+<text x="75" y="152" fill="#fff" font-family="Arial" font-size="24">PLAYER HP</text><rect x="250" y="132" width="300" height="24" rx="7" fill="#9f2929"/>
+<text x="650" y="152" fill="#fff" font-family="Arial" font-size="24">02:30</text><text x="900" y="152" fill="#fff" font-family="Arial" font-size="24">OPPONENT HP</text><rect x="1120" y="132" width="190" height="24" rx="7" fill="#9f2929"/>
+<rect x="50" y="205" width="1300" height="470" rx="18" fill="#51402f" stroke="#9b7545" stroke-width="2"/>
+<text x="700" y="435" text-anchor="middle" fill="#e3d2ba" font-family="Arial" font-size="42">3D ARENA VIEWPORT</text>
+<circle cx="175" cy="575" r="60" fill="#1a2027" stroke="#b08a55" stroke-width="4"/><text x="175" y="583" text-anchor="middle" fill="#fff" font-family="Arial" font-size="18">MOVE</text>
+<circle cx="1190" cy="560" r="52" fill="#762b2b" stroke="#d0a15c" stroke-width="4"/><text x="1190" y="568" text-anchor="middle" fill="#fff" font-family="Arial" font-size="17">ATTACK</text>
+<circle cx="1310" cy="630" r="38" fill="#263e55" stroke="#d0a15c" stroke-width="4"/><text x="1310" y="636" text-anchor="middle" fill="#fff" font-family="Arial" font-size="14">BLOCK</text>
+<rect x="50" y="700" width="1300" height="55" rx="10" fill="#111820" stroke="#9b7545" stroke-width="2"/><text x="75" y="737" fill="#fff" font-family="Arial" font-size="22">STAMINA</text><rect x="250" y="717" width="360" height="22" rx="7" fill="#5e9857"/><text x="760" y="737" fill="#fff" font-family="Arial" font-size="22">DODGE • BLOCK • ATTACK</text></svg>
