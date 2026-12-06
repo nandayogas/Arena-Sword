@@ -35,7 +35,7 @@ select{background:rgba(20,15,12,.85);color:#f2d27a;border:1px solid #6b5636;bord
 <div id="hud">
   <div>
     <div class="t">ARENA SWORD</div>
-    <div class="s">BUILD 0.2 · Aset asli, rig, senjata</div>
+    <div class="s">BUILD 0.3 · Rapier, serang, blok</div>
     <div class="bar"><div id="stam"></div></div>
     <div class="s">STAMINA</div>
     <div class="s">HP KAMU</div>
@@ -318,7 +318,7 @@ function clampArena(p){
 
 const WEAPON_DMG={long_sword:18,great_sword:26,battle_axe:22,spear:16};
 const ATK={windup:0.28,strike:0.16,recover:0.38},ATK_COST=22;
-let touchBlock=false,mouseBlock=false,ended=false;
+let world=null,touchBlock=false,mouseBlock=false,ended=false;
 
 function setState(f,s){f.state=s;f.st=0;}
 function startAttack(f){
